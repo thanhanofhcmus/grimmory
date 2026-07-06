@@ -4011,6 +4011,7 @@
     "toolbar": {
       "switchToLightMode": "Switch to Light Mode",
       "switchToDarkMode": "Switch to Dark Mode",
+      "darkContrast": "Dark contrast",
       "closePdfReader": "Close PDF Reader",
       "fullscreen": "Fullscreen",
       "exitFullscreen": "Exit Fullscreen",

@@ -89,6 +89,8 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   readonly searchQuery = signal('');
   readonly isToolbarOverflowOpen = signal(false);
   readonly isZoomMenuOpen = signal(false);
+  readonly isContrastMenuOpen = signal(false);
+  readonly darkContrast = signal(70);
   readonly activeAnnotationTool = signal<string | null>(null);
   readonly spreadMode = signal<'none' | 'odd' | 'even'>('none');
   readonly scrollLayout = signal<PdfScrollLayout>('vertical');
@@ -141,6 +143,9 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   bookFileId?: number;
   private spread!: 'none' | 'even' | 'odd';
   private readonly DOC_VIEWER_DISMISSED_KEY = 'grimmory_doc_viewer_info_dismissed';
+  private readonly DARK_CONTRAST_KEY = 'grimmory_pdf_dark_contrast';
+  private readonly DARK_CONTRAST_MIN = 30;
+  private readonly DARK_CONTRAST_MAX = 150;
 
   // Doc mode (iframe) state
   private embedPdfIframe: HTMLIFrameElement | null = null;
@@ -210,6 +215,11 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     const dismissed = localStorage.getItem(this.DOC_VIEWER_DISMISSED_KEY);
     this.isDocViewerInfoVisible.set(dismissed !== 'true');
 
+    const storedContrast = Number(localStorage.getItem(this.DARK_CONTRAST_KEY));
+    if (Number.isFinite(storedContrast) && storedContrast > 0) {
+      this.darkContrast.set(this.clampContrast(storedContrast));
+    }
+
     let lastIsPhone: boolean | null = null;
     const syncPhoneMode = () => {
       const nextIsPhone = window.innerWidth < 768;
@@ -256,12 +266,17 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
       };
 
       const clickHandler = (e: MouseEvent) => {
-        if (!this.isZoomMenuOpen()) return;
-        const wrapper = document.querySelector('.zoom-menu-wrapper');
-        if (wrapper && !wrapper.contains(e.target as Node)) {
-          this.ngZone.run(() => {
-            this.isZoomMenuOpen.set(false);
-          });
+        if (this.isZoomMenuOpen()) {
+          const wrapper = document.querySelector('.zoom-menu-wrapper');
+          if (wrapper && !wrapper.contains(e.target as Node)) {
+            this.ngZone.run(() => this.isZoomMenuOpen.set(false));
+          }
+        }
+        if (this.isContrastMenuOpen()) {
+          const wrapper = document.querySelector('.contrast-menu-wrapper');
+          if (wrapper && e.target instanceof Node && !wrapper.contains(e.target)) {
+            this.ngZone.run(() => this.isContrastMenuOpen.set(false));
+          }
         }
       };
       document.addEventListener('click', clickHandler, true);
@@ -846,6 +861,38 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     this.updateViewerSetting();
   }
 
+  // --- Dark-mode contrast ---
+
+  toggleContrastMenu(): void {
+    this.isContrastMenuOpen.update(v => !v);
+  }
+
+  onContrastInput(event: Event): void {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    const value = Number(event.target.value);
+    if (!Number.isFinite(value)) return;
+    this.setDarkContrast(value);
+  }
+
+  setDarkContrast(value: number): void {
+    const clamped = this.clampContrast(value);
+    this.darkContrast.set(clamped);
+    localStorage.setItem(this.DARK_CONTRAST_KEY, String(clamped));
+    // Book mode reads the value via a CSS custom property bound in the
+    // template (inherited into the EmbedPDF shadow DOM). Doc mode runs in an
+    // iframe, so forward the value across the frame boundary.
+    if (this.viewerMode() === 'document' && this.embedPdfIframe?.contentWindow) {
+      this.embedPdfIframe.contentWindow.postMessage(
+        { type: 'setDarkContrast', value: clamped },
+        location.origin
+      );
+    }
+  }
+
+  private clampContrast(value: number): number {
+    return Math.min(this.DARK_CONTRAST_MAX, Math.max(this.DARK_CONTRAST_MIN, Math.round(value)));
+  }
+
   // --- Spread ---
 
   cycleSpreadMode(): void {
@@ -1035,6 +1082,10 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     switch (msg.type) {
       case 'ready':
         this.docViewerReady.set(true);
+        this.embedPdfIframe?.contentWindow?.postMessage(
+          { type: 'setDarkContrast', value: this.darkContrast() },
+          location.origin
+        );
         if (this.pendingPdfBuffer && this.embedPdfIframe?.contentWindow) {
           const buf = this.pendingPdfBuffer;
           this.pendingPdfBuffer = undefined;

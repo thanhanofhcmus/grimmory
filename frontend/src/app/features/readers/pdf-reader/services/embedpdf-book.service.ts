@@ -725,6 +725,14 @@ export class EmbedPdfBookService {
         }
         [class*="bg-bg-app"] > * {
           margin: auto !important;
+          /* Dark reading mode: invert the rendered page so white pages
+             become dark and text becomes light. Dark is the default color
+             scheme; the light override below resets it. Scoped to the page
+             wrappers so the app background and chrome stay properly themed. */
+          filter: invert(1) contrast(var(--grimmory-dark-contrast, 70%)) !important;
+        }
+        :host([data-color-scheme="light"]) [class*="bg-bg-app"] > * {
+          filter: none !important;
         }
 
         /* Force high-quality image rendering for PDF tiles */

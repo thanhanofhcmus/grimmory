@@ -48,6 +48,7 @@ export type ReaderIconName =
   | 'rotate'
   | 'sun'
   | 'moon'
+  | 'contrast'
   | 'dots-horizontal'
   | 'zoom-in'
   | 'zoom-out'
@@ -275,6 +276,10 @@ const ICONS: Record<ReaderIconName, IconPath[]> = {
   ],
   'moon': [
     {d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'}
+  ],
+  'contrast': [
+    {d: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0', type: 'path'},
+    {d: 'M12,3 L12,21', type: 'line'}
   ],
   'dots-horizontal': [
     {d: 'M12,12 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0', type: 'path'},

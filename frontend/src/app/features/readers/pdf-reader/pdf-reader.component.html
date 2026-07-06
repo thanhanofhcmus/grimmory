@@ -99,6 +99,24 @@
         <div class="separator"></div>
 
         <ng-container *ngTemplateOutlet="actionBtn; context: { id: 'theme' }" />
+        <div class="contrast-menu-wrapper">
+          <button type="button" class="icon-btn" [class.active]="isContrastMenuOpen()"
+            [title]="'readerPdf.toolbar.darkContrast' | transloco" [attr.aria-label]="'readerPdf.toolbar.darkContrast' | transloco"
+            (click)="toggleContrastMenu()">
+            <app-reader-icon name="contrast" [size]="18" />
+          </button>
+          @if (isContrastMenuOpen()) {
+          <div class="contrast-dropdown">
+            <span class="contrast-title">{{ 'readerPdf.toolbar.darkContrast' | transloco }}</span>
+            <div class="contrast-slider-row">
+              <input type="range" class="contrast-slider" [min]="30" [max]="150" [step]="5"
+                [value]="darkContrast()" (input)="onContrastInput($event)"
+                [attr.aria-label]="'readerPdf.toolbar.darkContrast' | transloco" />
+              <span class="contrast-value">{{ darkContrast() }}%</span>
+            </div>
+          </div>
+          }
+        </div>
         <ng-container *ngTemplateOutlet="actionBtn; context: { id: 'fullscreen' }" />
         <div class="separator"></div>
       </div>
@@ -140,6 +158,14 @@
     }
     <div class="overflow-divider"></div>
     <ng-container *ngTemplateOutlet="actionBtn; context: { id: 'theme', isOverflow: true }" />
+    <div class="overflow-item overflow-slider-item">
+      <app-reader-icon name="contrast" [size]="18" />
+      <span>{{ 'readerPdf.toolbar.darkContrast' | transloco }}</span>
+      <input type="range" class="contrast-slider" [min]="30" [max]="150" [step]="5"
+        [value]="darkContrast()" (input)="onContrastInput($event)"
+        [attr.aria-label]="'readerPdf.toolbar.darkContrast' | transloco" />
+      <span class="contrast-value">{{ darkContrast() }}%</span>
+    </div>
     <ng-container *ngTemplateOutlet="actionBtn; context: { id: 'rotate', isOverflow: true }" />
     <ng-container *ngTemplateOutlet="actionBtn; context: { id: 'zoomIn', isOverflow: true }" />
     <ng-container *ngTemplateOutlet="actionBtn; context: { id: 'zoomOut', isOverflow: true }" />
@@ -176,7 +202,8 @@
   }
 
   <!-- Book viewer container -->
-  <div #bookViewerContainer id="book-viewer" class="book-viewer-container" [class.horizontal-scroll]="scrollLayout() === 'horizontal'" [style.background-color]="pageColor()"></div>
+  <div #bookViewerContainer id="book-viewer" class="book-viewer-container" [class.horizontal-scroll]="scrollLayout() === 'horizontal'" [style.background-color]="pageColor()"
+    [style.--grimmory-dark-contrast]="darkContrast() + '%'"></div>
 
   <!-- Sidebar -->
   <app-pdf-sidebar
